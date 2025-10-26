@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Advanced Binary Search Tree Visualization</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+        }
+        h2 {
+            color: #333;
+        }
+        .controls {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        input[type="number"], button, select {
+            padding: 10px 15px;
+            margin: 5px 0; 
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button {
+            background-color: #4CAF50; 
+            color: white;
+            border: none;
+            transition: background-color 0.3s;
+        }
+        #deleteBtn {
+            background-color: #f44336; 
+        }
+        #resetBtn {
+            background-color: #ff9800; 
+        }
+        .controls button:hover {
+            opacity: 0.9;
+        }
+
+        #traversal-output {
+            margin-top: 15px;
+            padding: 10px;
+            border: 1px solid #333;
+            background-color: #e0f7fa;
+            border-radius: 5px;
+            width: 80%;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        #tree-container {
+            position: relative;
+            width: 90vw;
+            min-height: 400px; 
+            border: 2px dashed #bbb;
+            overflow: auto;
+            background-color: #fafafa;
+        }
+
+        .node {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            line-height: 40px;
+            text-align: center;
+            background-color: #007bff;
+            color: white;
+            border-radius: 50%;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: all 0.5s ease-out;
+            z-index: 10;
+            font-weight: bold;
+        }
+        .highlight { 
+            background-color: #ffeb3b !important;
+            color: #333 !important;
+            border: 2px solid #333;
+        }
+
+        .edge {
+            position: absolute;
+            height: 2px;
+            background-color: #999;
+            transform-origin: 0 0;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Advanced Binary Search Tree Visualization</h2>
+
+    <div class="controls">
+        <input type="number" id="insertValue" placeholder="Insert Number" min="1" max="999">
+        <button onclick="handleInsert()">Insert Node</button>
+
+        <input type="number" id="deleteValue" placeholder="Delete Number" min="1" max="999">
+        <button id="deleteBtn" onclick="handleDelete()">Delete Node</button>
+        
+        <select id="traversalType">
+            <option value="inorder">In-order Traversal</option>
+            <option value="preorder">Pre-order Traversal</option>
+            <option value="postorder">Post-order Traversal</option>
+        </select>
+        <button onclick="startTraversal()">Run Traversal</button>
+
+        <button id="resetBtn" onclick="resetTree()">Reset Tree</button>
+    </div>
+
+    <div id="traversal-output">
+        Traversal Result:
+    </div>
+
+    <div id="tree-container">
+        </div>
+
+    <script>
+        const NODE_SIZE = 40;
+        const LEVEL_HEIGHT = 80;
+        const HORIZONTAL_SPACING = 30;
+        const TRAVERSAL_SPEED = 0; 
+        class Node {
+            constructor(data) {
+                this.data = data;
+                this.left = null;
+                this.right = null;
+                this.x = 0;
+                this.y = 0; 
+                this.domElement = null; // Reference to the HTML element
+            }
+        }
+
+        let root = null;
+        const container = document.getElementById('tree-container');
+        const traversalOutput = document.getElementById('traversal-output');
+
+    
+        function insert(node, value) {
+            if (node === null) {
+                return new Node(value);
+            }
+            if (value < node.data) {
+                node.left = insert(node.left, value);
+            } else if (value > node.data) {
+                node.right = insert(node.right, value);
+            }
+            return node;
+        }
+
+        function findMinNode(node) {
+            let current = node;
+            while (current && current.left !== null) {
+                current = current.left;
+            }
+            return current;
+        }
+
+        function deleteNode(root, value) {
+            if (root === null) {
+                alert(`Value ${value} not found.`);
+                return null;
+            }
+            if (value < root.data) {
+                root.left = deleteNode(root.left, value);
+            } else if (value > root.data) {
+                root.right = deleteNode(root.right, value);
+            } else {
+                // 2. Node found
+                
+                // Case 1: Node with only one child or no child
+                if (root.left === null) {
+                    let temp = root.right;
+                    // Note: In C we would free(root) here
+                    return temp;
+                } else if (root.right === null) {
+                    let temp = root.left;
+                    // Note: In C we would free(root) here
+                    return temp;
+                }
+
+                // Case 3: Node with two children
+                // Get the inorder 
+                let temp = findMinNode(root.right);
+                
+                // Copy the inorder 
+                root.data = temp.data;
+
+                // Delete the inorder successor
+                root.right = deleteNode(root.right, temp.data);
+            }
+            return root;
+        }
+        function inorderTraversal(node, result) {
+            if (node !== null) {
+                inorderTraversal(node.left, result);
+                result.push(node);
+                inorderTraversal(node.right, result);
+            }
+        }
+        function preorderTraversal(node, result) {
+            if (node !== null) {
+                result.push(node);
+                preorderTraversal(node.left, result);
+                preorderTraversal(node.right, result);
+            }
+        }
+        function postorderTraversal(node, result) {
+            if (node !== null) {
+                postorderTraversal(node.left, result);
+                postorderTraversal(node.right, result);
+                result.push(node);
+            }
+        }
+        function calculatePositions(node, x, y, offset) {
+            if (node === null) return 0;
+            const leftWidth = calculatePositions(node.left, x, y + LEVEL_HEIGHT, offset);
+            node.x = x + leftWidth + offset;
+            node.y = y;
+            const rightWidth = calculatePositions(node.right, node.x + offset, y + LEVEL_HEIGHT, offset);
+            return leftWidth + offset + rightWidth;
+        }
+
+        // 2. Draw a single line between two points
+        function drawEdge(x1, y1, x2, y2) {
+            const edge = document.createElement('div');
+            edge.className = 'edge';
+            const length = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+            const angle = Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI);
+            edge.style.width = `${length}px`;
+            edge.style.left = `${x1}px`;
+            edge.style.top = `${y1}px`;
+            edge.style.transform = `rotate(${angle}deg)`;
+            container.appendChild(edge);
+        }
+        
+        // 3. Draw the tree structure (Nodes and Edges)
+        function drawTree(node, parentX, parentY) {
+            if (node === null) return;
+
+            const nodeDiv = document.createElement('div');
+            nodeDiv.className = 'node';
+            nodeDiv.innerText = node.data;
+            node.domElement = nodeDiv;
+            
+            nodeDiv.style.left = `${node.x}px`;
+            nodeDiv.style.top = `${node.y}px`;
+
+            container.appendChild(nodeDiv);
+            
+            if (parentX !== undefined) {
+                drawEdge(parentX + NODE_SIZE / 2, parentY + NODE_SIZE, node.x + NODE_SIZE / 2, node.y);
+            }
+
+            drawTree(node.left, node.x, node.y);
+            drawTree(node.right, node.x, node.y);
+        }
+
+        // 4. Main render function
+        function renderVisualization() {
+            container.innerHTML = ''; 
+            if (root === null) return;
+            
+            // Calculate positions
+            calculatePositions(root, 0, 10, HORIZONTAL_SPACING);
+            
+            // Center the tree
+            let minX = Infinity;
+            let maxX = -Infinity;
+            const findMinMaxX = (node) => {
+                if (!node) return;
+                minX = Math.min(minX, node.x);
+                maxX = Math.max(maxX, node.x);
+                findMinMaxX(node.left);
+                findMinMaxX(node.right);
+            };
+            findMinMaxX(root);
+
+            const treeWidth = maxX - minX + NODE_SIZE;
+            const containerWidth = container.clientWidth;
+            const offsetX = Math.max(0, (containerWidth - treeWidth) / 2 - minX);
+
+            const applyOffset = (node) => {
+                if (!node) return;
+                node.x += offsetX;
+                applyOffset(node.left);
+                applyOffset(node.right);
+            };
+            applyOffset(root);
+
+            // Draw the tree
+            drawTree(root);
+        }
+
+
+        function handleInsert() {
+            const input = document.getElementById('insertValue');
+            const value = parseInt(input.value);
+
+            if (isNaN(value) || value < 1 || value > 999) {
+                alert("Please enter a valid number between 1 and 999 for insertion.");
+                return;
+            }
+            // Clear previous traversal highlights
+            traversalOutput.innerText = "Traversal Result: ";
+
+            root = insert(root, value);
+            renderVisualization();
+            input.value = '';
+        }
+        
+        function handleDelete() {
+            const input = document.getElementById('deleteValue');
+            const value = parseInt(input.value);
+
+            if (isNaN(value) || value < 1 || value > 999) {
+                alert("Please enter a valid number between 1 and 999 for deletion.");
+                return;
+            }
+            // Clear previous traversal highlights
+            traversalOutput.innerText = "Traversal Result: ";
+
+            const oldRoot = root;
+            root = deleteNode(root, value);
+
+            if (oldRoot !== root || (oldRoot && oldRoot.data !== value)) {
+                 // Check if deletion actually occurred or if the root changed
+                 renderVisualization();
+            }
+
+            input.value = '';
+        }
+        
+        function resetTree() {
+            root = null;
+            container.innerHTML = '';
+            traversalOutput.innerText = "Traversal Result: ";
+            console.clear();
+            alert("Tree has been reset.");
+        }
+
+
+        async function startTraversal() {
+            if (root === null) {
+                traversalOutput.innerText = "Traversal Result: Tree is empty.";
+                return;
+            }
+
+            // 1. Prepare the list of nodes based on selected traversal
+            const type = document.getElementById('traversalType').value;
+            let nodesToVisit = [];
+            
+            if (type === 'inorder') inorderTraversal(root, nodesToVisit);
+            else if (type === 'preorder') preorderTraversal(root, nodesToVisit);
+            else if (type === 'postorder') postorderTraversal(root, nodesToVisit);
+            
+            // 2. Reset highlights and output
+            document.querySelectorAll('.node').forEach(n => n.classList.remove('highlight'));
+            traversalOutput.innerText = `${type.toUpperCase()} Traversal Result: `;
+            
+            // 3. Sequential visualization
+            for (let i = 0; i < nodesToVisit.length; i++) {
+                const node = nodesToVisit[i];
+                // Highlighting code has been intentionally removed from this function.
+
+                // Append value to the output
+                traversalOutput.innerText += node.data + (i < nodesToVisit.length - 1 ? " → " : "");
+
+                // Wait for the configured speed
+                await new Promise(resolve => setTimeout(resolve, TRAVERSAL_SPEED));
+                
+                // Highlight removal code has been intentionally removed from this function.
+            }
+        }
+    </script>
+</body>
+</html>
